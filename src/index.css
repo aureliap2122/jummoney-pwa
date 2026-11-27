@@ -87,8 +87,9 @@ dl, dd, p { margin: 0; }
 .brand-face img { width: 88%; filter: none; }
 .avatar-btn {
   width: 40px; height: 40px; border-radius: 50%; background: var(--pri); color: #fff;
-  display: grid; place-items: center;
+  display: grid; place-items: center; overflow: hidden;
 }
+.avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Navigasi bawah (HP, tablet) */
 .bottom-nav {
@@ -343,6 +344,7 @@ a.tx:hover { transform: translateY(-2px); box-shadow: var(--shadow-up); }
 .card.form { padding: 22px; }
 .field, .form label { display: grid; gap: 6px; }
 .label, .form label { font-size: .82rem; font-weight: 800; color: var(--mut); }
+.hint { font-size: .78rem; font-weight: 600; color: var(--mut); }
 input, select {
   width: 100%; min-height: 50px; padding: 0 16px; border-radius: 16px; background: #fff;
   border: 1.5px solid rgba(27, 58, 107, .13); color: var(--ink); font-weight: 600;
@@ -369,6 +371,11 @@ input:focus, select:focus { outline: none; border-color: var(--pri); box-shadow:
   transition: background .15s, color .15s, transform .15s;
 }
 .chip:hover { background: #F1F3FF; }
+.chip-add { border-style: dashed; color: var(--mut); }
+.cat-add { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.cat-add input { flex: 1; min-width: 0; }
+.cat-add .btn { flex: none; }
+.btn:disabled { opacity: .6; cursor: default; transform: none; }
 .chip.on { background: var(--pri); color: #fff; border-color: var(--pri); }
 
 /* ---------- Ringkasan ---------- */
@@ -398,6 +405,8 @@ input:focus, select:focus { outline: none; border-color: var(--pri); box-shadow:
   background: radial-gradient(circle at 50% 40%, #FFF8D6, var(--accent)); box-shadow: 0 0 0 6px #fff, var(--shadow);
 }
 .avatar-big img { width: 88%; filter: none; }
+.avatar-big.has-photo { overflow: hidden; }
+.avatar-big.has-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .p-name { margin: 0; font-size: 1.4rem; }
 .about-card { display: grid; gap: 16px; padding: 24px; align-content: start; }
 .about-card p { line-height: 1.7; }

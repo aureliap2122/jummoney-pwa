@@ -12,6 +12,10 @@ export default function TransactionForm() {
   const toast = useToast()
   const [cats, setCats] = useState([])
   const [err, setErr] = useState('')
+  const [bukaKat, setBukaKat] = useState(false)
+  const [namaKat, setNamaKat] = useState('')
+  const [errKat, setErrKat] = useState('')
+  const [loadKat, setLoadKat] = useState(false)
   const [f, setF] = useState({
     date: new Date().toLocaleDateString('sv-SE'),
     type: 'pengeluaran',
@@ -34,6 +38,47 @@ export default function TransactionForm() {
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const masuk = f.type === 'pemasukan'
+
+  const tutupKat = () => {
+    setBukaKat(false)
+    setNamaKat('')
+    setErrKat('')
+  }
+
+  // Ganti jenis: kategori terpilih direset, kolom kategori baru ditutup
+  const gantiJenis = (type) => {
+    setF({ ...f, type, category_id: '' })
+    tutupKat()
+  }
+
+  // Kategori baru mengikuti jenis yang sedang dipilih (pemasukan atau pengeluaran)
+  const tambahKategori = async () => {
+    const nama = namaKat.trim().replace(/\s+/g, ' ')
+    if (!nama) {
+      setErrKat('Nama kategori tidak boleh kosong.')
+      return
+    }
+    const ada = cats.find((c) => c.type === f.type && c.name.toLowerCase() === nama.toLowerCase())
+    if (ada) {
+      setF((s) => ({ ...s, category_id: ada.id }))
+      tutupKat()
+      toast('Kategori sudah ada, langsung dipilih')
+      return
+    }
+    setLoadKat(true)
+    setErrKat('')
+    try {
+      const baru = await api.post('/api/categories', { name: nama, type: f.type })
+      setCats((c) => [...c, baru])
+      setF((s) => ({ ...s, category_id: baru.id }))
+      tutupKat()
+      toast('Kategori ditambahkan ✓')
+    } catch (e2) {
+      setErrKat(e2.message)
+    } finally {
+      setLoadKat(false)
+    }
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -61,12 +106,12 @@ export default function TransactionForm() {
             <div className="seg" role="radiogroup" aria-label="Jenis transaksi">
               <button type="button" role="radio" aria-checked={!masuk}
                 className={!masuk ? 'on out' : ''}
-                onClick={() => setF({ ...f, type: 'pengeluaran', category_id: '' })}>
+                onClick={() => gantiJenis('pengeluaran')}>
                 <Icon name="arrowUp" size={18} strokeWidth={2.5} /> Pengeluaran
               </button>
               <button type="button" role="radio" aria-checked={masuk}
                 className={masuk ? 'on in' : ''}
-                onClick={() => setF({ ...f, type: 'pemasukan', category_id: '' })}>
+                onClick={() => gantiJenis('pemasukan')}>
                 <Icon name="arrowDown" size={18} strokeWidth={2.5} /> Pemasukan
               </button>
             </div>
@@ -94,7 +139,38 @@ export default function TransactionForm() {
                   {c.name}
                 </button>
               ))}
+              {!bukaKat && (
+                <button type="button" className="chip chip-add" onClick={() => setBukaKat(true)}>
+                  <Icon name="plus" size={16} strokeWidth={2.5} />
+                  Kategori baru
+                </button>
+              )}
             </div>
+
+            {bukaKat && (
+              <div className="cat-add">
+                <input
+                  autoFocus
+                  value={namaKat}
+                  maxLength={30}
+                  placeholder={`Nama kategori ${masuk ? 'pemasukan' : 'pengeluaran'}`}
+                  aria-label="Nama kategori baru"
+                  onChange={(e) => { setNamaKat(e.target.value); setErrKat('') }}
+                  onKeyDown={(e) => {
+                    // Enter di sini jangan ikut menyimpan transaksi
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      tambahKategori()
+                    }
+                  }}
+                />
+                <button type="button" className="btn small" disabled={loadKat} onClick={tambahKategori}>
+                  {loadKat ? 'Menyimpan…' : 'Tambah'}
+                </button>
+                <button type="button" className="btn ghost small" onClick={tutupKat}>Batal</button>
+              </div>
+            )}
+            {errKat && <p className="error" role="alert">{errKat}</p>}
           </div>
 
           <div className="two">

@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import Icon from './Icon'
 import { Jummo } from './JummoMood'
+import useProfil from './useProfil'
 
 const items = [
   { to: '/', label: 'Beranda', icon: 'home' },
@@ -57,14 +58,15 @@ export function Sidebar() {
 
 // Bar atas (HP): logo di kiri, avatar profil di kanan
 export function TopBar() {
+  const { profil } = useProfil()
   return (
     <header className="topbar">
       <Link to="/" className="brand" aria-label="JumMoney, ke Beranda">
         <Jummo face size={40} className="brand-face" alt="" />
         <span className="brand-name">JumMoney</span>
       </Link>
-      <Link to="/profil" className="avatar-btn" aria-label="Profil">
-        <Icon name="user" size={20} />
+      <Link to="/profil" className={`avatar-btn ${profil.foto ? 'has-photo' : ''}`} aria-label="Profil">
+        {profil.foto ? <img src={profil.foto} alt="" /> : <Icon name="user" size={20} />}
       </Link>
     </header>
   )

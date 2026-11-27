@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import PageHead from '../components/PageHead'
 import Icon, { kategoriIcon } from '../components/Icon'
 import { Jummo } from '../components/JummoMood'
 import { useToast } from '../components/Toast'
+import resizeGambar from '../components/resizeGambar'
 import { api } from '../config/api'
 
 export default function TransactionForm() {
@@ -16,6 +17,11 @@ export default function TransactionForm() {
   const [namaKat, setNamaKat] = useState('')
   const [errKat, setErrKat] = useState('')
   const [loadKat, setLoadKat] = useState(false)
+  // Gambar (opsional): gambarAwal = yang sudah tersimpan, dipakai untuk tahu ada perubahan atau tidak
+  const fileRef = useRef(null)
+  const [gambar, setGambar] = useState('')
+  const [gambarAwal, setGambarAwal] = useState('')
+  const [sibuk, setSibuk] = useState(false)
   const [f, setF] = useState({
     date: new Date().toLocaleDateString('sv-SE'),
     type: 'pengeluaran',
@@ -28,10 +34,14 @@ export default function TransactionForm() {
     api.get('/api/categories').then(setCats).catch((e) => setErr(e.message))
     if (id) {
       api.get(`/api/transactions/${id}`)
-        .then((t) => setF({
-          date: t.date, type: t.type, amount: t.amount,
-          category_id: t.category_id ?? '', note: t.note ?? '',
-        }))
+        .then((t) => {
+          setF({
+            date: t.date, type: t.type, amount: t.amount,
+            category_id: t.category_id ?? '', note: t.note ?? '',
+          })
+          setGambar(t.image ?? '')
+          setGambarAwal(t.image ?? '')
+        })
         .catch((e) => setErr(e.message))
     }
   }, [id])
@@ -80,9 +90,26 @@ export default function TransactionForm() {
     }
   }
 
+  const pilihGambar = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // supaya file yang sama bisa dipilih lagi
+    if (!file) return
+    setSibuk(true)
+    try {
+      setGambar(await resizeGambar(file))
+      setErr('')
+    } catch (x) {
+      setErr(x.message)
+    } finally {
+      setSibuk(false)
+    }
+  }
+
   const submit = async (e) => {
     e.preventDefault()
     const body = { ...f, amount: Number(f.amount), category_id: f.category_id || null }
+    // Kirim gambar hanya kalau berubah (null = dihapus), supaya simpan biasa tetap ringan
+    if (gambar !== gambarAwal) body.image = gambar || null
     try {
       if (id) await api.put(`/api/transactions/${id}`, body)
       else await api.post('/api/transactions', body)
@@ -184,9 +211,35 @@ export default function TransactionForm() {
             </label>
           </div>
 
+          <div className="field">
+            <span className="label">Gambar (opsional)</span>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pilihGambar} />
+            {gambar ? (
+              <div className="img-pick">
+                <img src={gambar} alt="Pratinjau gambar transaksi" />
+                <div className="row">
+                  <button type="button" className="btn ghost small" disabled={sibuk}
+                    onClick={() => fileRef.current?.click()}>
+                    <Icon name="camera" size={18} /> Ganti
+                  </button>
+                  <button type="button" className="btn ghost small" disabled={sibuk}
+                    onClick={() => setGambar('')}>
+                    <Icon name="trash" size={18} /> Hapus
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="btn ghost small img-add" disabled={sibuk}
+                onClick={() => fileRef.current?.click()}>
+                <Icon name="camera" size={18} /> {sibuk ? 'Memproses…' : 'Tambah gambar'}
+              </button>
+            )}
+            <small className="hint">Misalnya foto struk atau nota. Otomatis dikecilkan.</small>
+          </div>
+
           <div className="row">
             <Link className="btn ghost" to="/transaksi">Batal</Link>
-            <button className="btn" type="submit">Simpan</button>
+            <button className="btn" type="submit" disabled={sibuk}>Simpan</button>
           </div>
         </form>
 

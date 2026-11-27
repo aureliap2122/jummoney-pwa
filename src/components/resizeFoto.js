@@ -3,7 +3,7 @@
 const UKURAN = 256
 const MAKS_BYTE = 8 * 1024 * 1024
 
-const muat = (file) =>
+export const muat = (file) =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
@@ -18,9 +18,13 @@ const muat = (file) =>
     img.src = url
   })
 
-export default async function resizeFoto(file) {
+export const cekFile = (file) => {
   if (!file.type.startsWith('image/')) throw new Error('File harus berupa gambar.')
   if (file.size > MAKS_BYTE) throw new Error('Ukuran gambar maksimal 8 MB.')
+}
+
+export default async function resizeFoto(file) {
+  cekFile(file)
 
   const img = await muat(file)
   const sisi = Math.min(img.naturalWidth, img.naturalHeight)
